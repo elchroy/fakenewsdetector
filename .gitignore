@@ -1,2 +1,4 @@
 data/*
+artifacts/*
+.ipynb_checkpoints/*
 .venv/*
