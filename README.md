@@ -59,9 +59,9 @@ Primary dataset used in this project:
 - Curator: **Mucahid Demircan** (Kaggle)
 - License: **CC0: Public Domain**
 - Composition (after curation/deduplication):
-- Total samples: **45,757**
-- Real news (`label=1`): **22,900** (~50.05%)
-- Fake news (`label=0`): **22,857** (~49.95%)
+  - Total samples: **45,757**
+  - Real news (`label=1`): **22,900** (~50.05%)
+  - Fake news (`label=0`): **22,857** (~49.95%)
 
 Expected columns:
 
@@ -104,6 +104,11 @@ What this does:
   - `artifacts/tfidf.pkl`
   - `artifacts/X_train_tfidf.pkl`
   - `artifacts/X_test_tfidf.pkl`
+
+Feature extraction settings used for the ML experiments:
+
+- `TfidfVectorizer(max_features=100000, stop_words="english", ngram_range=(1, 2), min_df=2, max_df=0.95, sublinear_tf=True)`
+- Train/test split: `80/20`, stratified, `random_state=42`
 
 ### Step 2: Tune Linear SVM hyperparameter
 
@@ -159,19 +164,52 @@ Current registry includes:
 
 ## Results
 
-This section is intentionally left blank for now.
+Final serial-training results are summarized below.
 
-After the final training run, add:
+| Model | Accuracy | Precision | Recall | F1 |
+| --- | ---: | ---: | ---: | ---: |
+| PassiveAggressive | 0.9908 | 0.9928 | 0.9889 | 0.9908 |
+| LinearSVM | 0.9899 | 0.9925 | 0.9873 | 0.9899 |
+| SGD | 0.9897 | 0.9928 | 0.9867 | 0.9897 |
+| MLP | 0.9875 | 0.9871 | 0.9880 | 0.9876 |
+| LogisticRegression | 0.9863 | 0.9888 | 0.9838 | 0.9863 |
+| NaiveBayes | 0.9506 | 0.9585 | 0.9421 | 0.9502 |
 
-- Best model and key metrics (Accuracy, Precision, Recall, F1)
-- Comparative table across ML models
-- Notes on error patterns and confusion matrix insights
+Best model by F1 score:
+
+- **PassiveAggressive** with **F1 = 0.9908**
+
+Hyperparameters used in the final run:
+
+- `PassiveAggressiveClassifier(C=1.0, max_iter=5000)`
+- `LinearSVC(C=best_C_from_grid_search, max_iter=5000)`
+- `SGDClassifier(loss="hinge", alpha=1e-5, max_iter=5000, n_jobs=1)`
+- `MLPClassifier(hidden_layer_sizes=(256, 128), activation="relu", alpha=1e-4, learning_rate="adaptive", max_iter=50, early_stopping=True, validation_fraction=0.1)`
+- `LogisticRegression(C=5.0, solver="saga", max_iter=5000, n_jobs=1)`
+- `MultinomialNB(alpha=0.1)`
+
+Training observations:
+
+- The top four models all score above `0.987` F1, which suggests the dataset is highly learnable with sparse lexical features.
+- Passive Aggressive and Linear SVM perform best, which is consistent with linear classifiers doing well on TF-IDF representations.
+- Naive Bayes is still strong, but it trails the linear models by a noticeable margin.
+- The small gap between precision and recall across the best models indicates balanced performance rather than a one-sided bias toward either class.
+
+What we have learned so far:
+
+- A cleaned, balanced news dataset can be classified very effectively using classical NLP techniques.
+- TF-IDF with n-grams is already a strong baseline for fake-news detection.
+- More complex architectures may still be useful, but they must beat a very strong classical baseline.
+- Careful dataset attribution matters because this project builds on multiple upstream open datasets.
+
+If you want to compare the detailed per-class behavior, check the generated reports in `artifacts/*_report.json` and the final summary in `artifacts/ml-serial-results.csv`.
 
 ## Reproducibility Notes
 
 - Use the same Python environment and dependency versions from `requirements.txt`.
 - Run steps in order: `prepare -> tune -> train`.
 - Keep generated artifacts under `artifacts/` for consistent downstream evaluation.
+- The final `LinearSVC` result depends on the best `C` found by `ml.tune` and saved to `artifacts/linear_svm_best_params.pkl`.
 
 ## Data Source and Acknowledgements
 
